@@ -1,5 +1,3 @@
-from collections import Counter
-
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.db import transaction
@@ -10,6 +8,7 @@ from django.views.generic import CreateView, ListView, UpdateView
 
 from .forms import ClienteForm, FiltroLicencas, HistoricoForm, LicencaForm
 from .models import Cliente, Historico, Licenca
+from .services import resumir_licencas
 
 
 class Clientes(LoginRequiredMixin, ListView):
@@ -78,15 +77,26 @@ def dashboard(request):
             licencas = licencas.filter(numero__icontains=dados["documento"])
         situacao = dados["situacao"]
 
-    hoje = timezone.localdate()
-    linhas = [(licenca, licenca.classificar(hoje)) for licenca in licencas]
-    totais = Counter(status for _, status in linhas)
-    if situacao:
-        linhas = [(licenca, status) for licenca, status in linhas if status == situacao]
+    linhas, totais = resumir_licencas(licencas, timezone.localdate(), situacao)
+
+    # Cada indicador aponta para o mesmo painel, preservando os demais filtros.
+    indicadores = []
+    for estado, (rotulo, total) in zip(Licenca.Situacao, totais):
+        parametros = request.GET.copy()
+        parametros["situacao"] = estado.value
+        indicadores.append({
+            "valor": estado.value,
+            "rotulo": rotulo,
+            "total": total,
+            "url": f"{request.path}?{parametros.urlencode()}",
+            "selecionado": situacao == estado.value,
+        })
+
     return render(request, "gestao/dashboard.html", {
         "filtro": filtro,
         "linhas": linhas,
-        "totais": [(status.label, totais[status]) for status in Licenca.Situacao],
+        "totais": totais,
+        "indicadores": indicadores,
     })
 
 
