@@ -60,7 +60,7 @@ jobs:
           python -m playwright install --with-deps chromium
       - name: Executar Django e capturar evidências reais
         run: python scripts/gerar_evidencias.py
-      - name: Publicar três imagens do MVP em execução
+      - name: Publicar evidências do MVP e dos ajustes de usabilidade
         uses: actions/upload-artifact@v4
         with:
           name: evidencias-reais-mvp
