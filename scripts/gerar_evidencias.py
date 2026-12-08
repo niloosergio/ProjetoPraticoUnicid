@@ -132,9 +132,26 @@ def capturar(pk):
         page.locator("h1").get_by_text("Painel de licenças e documentos").wait_for()
         page.screenshot(path=str(SAIDA / "Captura_01_Dashboard_MVP.png"), full_page=True)
 
+        # Comprova a navegação pelo indicador e a listagem filtrada.
+        page.locator('a.indicador-link[href*="situacao=vencida"]').click()
+        page.wait_for_url("**?situacao=vencida")
+        assert page.locator("tbody tr").count() == 1
+        assert "DOC-EXEMPLO-004" in page.locator("tbody").inner_text()
+        page.locator("#ajuda-situacoes summary").click()
+        assert page.get_by_text(
+            "O prazo de renovação já passou, mas a validade do documento ainda não terminou."
+        ).is_visible()
+        page.screenshot(path=str(SAIDA / "Captura_04_Melhoria_Filtro_Indicadores.png"), full_page=True)
+
         page.goto(URL + f"/licencas/{pk}/", wait_until="networkidle")
         assert page.get_by_text("PROTOCOLO-FICTICIO-001").count() > 0
         page.screenshot(path=str(SAIDA / "Captura_02_Historico_MVP.png"), full_page=True)
+
+        # Comprova os textos de orientação em formulário renderizado pelo Django.
+        page.goto(URL + "/licencas/nova/", wait_until="networkidle")
+        assert page.get_by_text("Data final da validade da licença ou documento.").is_visible()
+        assert page.get_by_text("Data limite para iniciar ou solicitar a renovação", exact=False).is_visible()
+        page.screenshot(path=str(SAIDA / "Captura_05_Melhoria_Orientacoes_Cadastro.png"), full_page=True)
 
         page.goto(URL + "/", wait_until="networkidle")
         botao = page.get_by_role("button", name="Ativar alto contraste")
@@ -152,6 +169,9 @@ def capturar(pk):
                 "dados": "Inteiramente fictícios, inseridos via Django ORM",
                 "dashboard_exibido": True,
                 "historico_exibido": True,
+                "cartao_vencida_navegado_e_filtrado": True,
+                "explicacao_de_situacoes_exibida": True,
+                "orientacoes_de_cadastro_exibidas": True,
                 "modo_alto_contraste_acionado": True,
                 "aria_pressed": True,
                 "data_execucao": timezone.now().isoformat(),
