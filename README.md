@@ -37,6 +37,23 @@ A classificação segue a data local de São Paulo. Os limites de renovação e 
 | Alerta | Dentro da antecedência configurada, incluindo o próprio dia do prazo |
 | Vigente | Antes da janela de alerta |
 
+## Verificação técnica e cobertura
+
+Os testes automatizados incluem regras de vencimento, autenticação, cadastros, históricos, indicadores do painel e configurações de segurança. Para obter o relatório de cobertura localmente, instale as dependências de desenvolvimento:
+
+```console
+python -m pip install -r requirements-dev.txt
+coverage run --source=gestao manage.py test
+coverage report --show-missing
+coverage xml -o coverage.xml
+```
+
+No GitHub, o fluxo `.github/workflows/ci.yml` executa as verificações do Django, migrações e testes em PostgreSQL 17. O relatório `coverage.xml` é anexado como artefato da execução bem-sucedida em **Actions**.
+
+### Verificação visual e de acessibilidade
+
+Abra o sistema localmente com uma conta fictícia e registre prints reais da tela de login, painel, cadastro e histórico. Verifique a navegação apenas por teclado (Tab, Shift+Tab e Enter), a presença de foco visível, a identificação textual dos estados, os rótulos dos formulários e o zoom do navegador em 200%. Registre os resultados observados, incluindo eventuais limitações. Capturas do protótipo estático não comprovam o funcionamento do MVP Django.
+
 ## PostgreSQL e testes
 
 Para usar PostgreSQL 17, crie o banco e defina `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_HOST` e `POSTGRES_PORT` antes de migrar. A integração contínua executa as verificações, migrações e testes com PostgreSQL 17.
