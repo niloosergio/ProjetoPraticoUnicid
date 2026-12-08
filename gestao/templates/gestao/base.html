@@ -16,6 +16,35 @@
     .form-page { max-width: 44rem; }
     .form-page label { display: block; font-weight: 600; }
     .form-page input:not([type=checkbox]), .form-page textarea, .form-page select { width: 100%; }
+
+    /* Indicador de foco visível para navegação via teclado. */
+    :focus-visible { outline: 3px solid #e2b300 !important; outline-offset: 3px; }
+    #alternar-contraste { border: 2px solid #ffffff; color: #ffffff; background: transparent; min-height: 44px; }
+    #aviso-contraste { display: none; }
+    html.contraste-ativo body { background: #000000 !important; color: #ffffff !important; }
+    html.contraste-ativo header { background: #000000; border-bottom: 3px solid #ffff00; }
+    html.contraste-ativo header a, html.contraste-ativo h1,
+    html.contraste-ativo h2, html.contraste-ativo p, html.contraste-ativo label,
+    html.contraste-ativo dt, html.contraste-ativo dd { color: #ffffff !important; }
+    html.contraste-ativo .card, html.contraste-ativo .bg-white,
+    html.contraste-ativo .form-page, html.contraste-ativo form.bg-white {
+      background: #101010 !important; color: #ffffff !important; border: 1px solid #ffffff !important;
+    }
+    html.contraste-ativo .table {
+      --bs-table-color: #ffffff; --bs-table-bg: #101010;
+      --bs-table-border-color: #ffffff; --bs-table-striped-color: #ffffff;
+      --bs-table-striped-bg: #171717;
+    }
+    html.contraste-ativo .table a, html.contraste-ativo main a:not(.btn) {
+      color: #ffff00 !important; text-decoration: underline !important;
+    }
+    html.contraste-ativo input, html.contraste-ativo select,
+    html.contraste-ativo textarea { background: #000000 !important; color: #ffffff !important; border: 2px solid #ffffff !important; }
+    html.contraste-ativo .btn-futura,
+    html.contraste-ativo #alternar-contraste { background: #ffff00 !important; color: #000000 !important; border: 2px solid #ffff00 !important; }
+    html.contraste-ativo .btn-outline-secondary { color: #ffff00 !important; border-color: #ffff00 !important; }
+    html.contraste-ativo :focus-visible { outline: 4px solid #ffff00 !important; outline-offset: 3px; }
+    html.contraste-ativo #aviso-contraste { display: block; background: #ffff00; color: #000000; font-weight: bold; padding: 10px 16px; }
   </style>
 </head>
 <body>
@@ -26,6 +55,7 @@
       <a href="{% url 'dashboard' %}">Painel</a>
       <a href="{% url 'clientes' %}">Clientes</a>
       {% if user.is_staff %}<a href="{% url 'admin:index' %}">Administração</a>{% endif %}
+      <button type="button" id="alternar-contraste" aria-pressed="false">Ativar alto contraste</button>
       <form class="ms-auto" method="post" action="{% url 'logout' %}">
         {% csrf_token %}
         <button class="btn btn-outline-light btn-sm">Sair</button>
@@ -33,6 +63,23 @@
     {% endif %}
   </nav>
 </header>
+<div id="aviso-contraste" role="status" aria-live="polite">Modo de alto contraste ativado para facilitar a leitura.</div>
 <main class="container py-4">{% block content %}{% endblock %}</main>
+<script>
+(function () {
+  const botao = document.getElementById("alternar-contraste");
+  if (!botao) return;
+  function definirContraste(ativo) {
+    document.documentElement.classList.toggle("contraste-ativo", ativo);
+    botao.setAttribute("aria-pressed", String(ativo));
+    botao.textContent = ativo ? "Desativar alto contraste" : "Ativar alto contraste";
+    try { localStorage.setItem("futura-alto-contraste", ativo ? "1" : "0"); } catch (erro) {}
+  }
+  try { definirContraste(localStorage.getItem("futura-alto-contraste") === "1"); } catch (erro) { definirContraste(false); }
+  botao.addEventListener("click", function () {
+    definirContraste(!document.documentElement.classList.contains("contraste-ativo"));
+  });
+})();
+</script>
 </body>
 </html>
