@@ -78,10 +78,25 @@ def dashboard(request):
         situacao = dados["situacao"]
 
     linhas, totais = resumir_licencas(licencas, timezone.localdate(), situacao)
+
+    # Cada indicador aponta para o mesmo painel, preservando os demais filtros.
+    indicadores = []
+    for estado, (rotulo, total) in zip(Licenca.Situacao, totais):
+        parametros = request.GET.copy()
+        parametros["situacao"] = estado.value
+        indicadores.append({
+            "valor": estado.value,
+            "rotulo": rotulo,
+            "total": total,
+            "url": f"{request.path}?{parametros.urlencode()}",
+            "selecionado": situacao == estado.value,
+        })
+
     return render(request, "gestao/dashboard.html", {
         "filtro": filtro,
         "linhas": linhas,
         "totais": totais,
+        "indicadores": indicadores,
     })
 
 
