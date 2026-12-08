@@ -26,6 +26,17 @@ class LicencaForm(forms.ModelForm):
             "vencimento", "prazo_renovacao", "dias_alerta", "observacoes",
         ]
         widgets = {name: campo_data() for name in ["emissao", "vencimento", "prazo_renovacao"]}
+        help_texts = {
+            "vencimento": "Data final da validade da licença ou documento.",
+            "prazo_renovacao": (
+                "Data limite para iniciar ou solicitar a renovação, "
+                "quando aplicável. Deve ser igual ou anterior ao vencimento."
+            ),
+            "dias_alerta": (
+                "Quantidade de dias de antecedência para sinalizar o prazo "
+                "de renovação ou, se não houver, o vencimento."
+            ),
+        }
 
 
 class FiltroLicencas(forms.Form):
