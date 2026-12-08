@@ -13,6 +13,8 @@ from pathlib import Path
 from urllib.error import URLError
 from urllib.request import urlopen
 
+BASE = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(BASE))
 os.environ.setdefault("DJANGO_SETTINGS_MODULE", "config.settings")
 
 import django
@@ -22,7 +24,6 @@ from django.utils import timezone
 from playwright.sync_api import sync_playwright
 from gestao.models import Cliente, Historico, Licenca, Usuario
 
-BASE = Path(__file__).resolve().parent.parent
 SAIDA = BASE / "evidencias"
 SAIDA.mkdir(exist_ok=True)
 HOJE = timezone.localdate()
