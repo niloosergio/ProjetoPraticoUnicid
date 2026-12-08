@@ -11,7 +11,7 @@ permissions:
 jobs:
   django:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 20
     services:
       postgres:
         image: postgres:17
@@ -54,3 +54,15 @@ jobs:
         with:
           name: cobertura-codigo
           path: coverage.xml
+      - name: Instalar navegador automatizado
+        run: |
+          python -m pip install "playwright>=1.55,<2"
+          python -m playwright install --with-deps chromium
+      - name: Executar Django e capturar evidências reais
+        run: python scripts/gerar_evidencias.py
+      - name: Publicar três imagens do MVP em execução
+        uses: actions/upload-artifact@v4
+        with:
+          name: evidencias-reais-mvp
+          path: evidencias/
+          if-no-files-found: error
