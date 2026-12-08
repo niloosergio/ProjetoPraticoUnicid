@@ -1,3 +1,4 @@
+import os
 from datetime import date, timedelta
 from unittest.mock import patch
 
@@ -58,8 +59,11 @@ class SituacaoTests(SimpleTestCase):
         self.assertTrue(settings.SESSION_SAVE_EVERY_REQUEST)
         self.assertTrue(settings.SESSION_COOKIE_HTTPONLY)
         self.assertTrue(settings.CSRF_COOKIE_HTTPONLY)
-        self.assertEqual(settings.SESSION_COOKIE_SECURE, not settings.DEBUG)
-        self.assertEqual(settings.CSRF_COOKIE_SECURE, not settings.DEBUG)
+        # O runner de testes Django força DEBUG=False após carregar as configurações.
+        # A decisão de cookies Secure foi definida pelo modo de inicialização.
+        secure_esperado = os.getenv("DJANGO_DEBUG") != "1"
+        self.assertEqual(settings.SESSION_COOKIE_SECURE, secure_esperado)
+        self.assertEqual(settings.CSRF_COOKIE_SECURE, secure_esperado)
         self.assertTrue(settings.SECURE_CONTENT_TYPE_NOSNIFF)
         self.assertEqual(settings.X_FRAME_OPTIONS, "DENY")
 
