@@ -3,15 +3,29 @@
 {% block content %}
 <h1>Painel de licenças e documentos</h1>
 <a class="btn btn-futura mb-3" href="{% url 'criar_licenca' %}">Novo documento</a>
+<div class="row row-cols-2 row-cols-md-4 g-3 mb-4">
+  {% for rotulo, total in totais %}
+    <div class="col"><div class="card p-3"><span>{{ rotulo }}</span><strong class="fs-3">{{ total }}</strong></div></div>
+  {% endfor %}
+</div>
+<form class="bg-white rounded p-3 mb-3" method="get">
+  <div class="d-flex align-items-end flex-wrap gap-3">
+    {% for campo in filtro %}
+      <div class="d-flex flex-column">{{ campo.label_tag }}{{ campo }}{{ campo.errors }}</div>
+    {% endfor %}
+    <button class="btn btn-futura">Filtrar</button>
+    <a class="btn btn-outline-secondary" href="{% url 'dashboard' %}">Limpar</a>
+  </div>
+</form>
 <div class="table-responsive">
 <table class="table">
   <thead><tr><th>Documento</th><th>Cliente</th><th>Responsável</th><th>Vencimento</th><th>Situação</th><th>Ações</th></tr></thead>
   <tbody>
-    {% for licenca in licencas %}
+    {% for licenca, situacao in linhas %}
       <tr>
         <td>{{ licenca }}</td><td>{{ licenca.cliente }}</td><td>{{ licenca.responsavel }}</td>
-        <td>{{ licenca.vencimento|date:"d/m/Y" }}</td><td>{{ licenca.situacao.label }}</td>
-        <td><a href="{% url 'editar_licenca' licenca.pk %}">Editar</a></td>
+        <td>{{ licenca.vencimento|date:"d/m/Y" }}</td><td>{{ situacao.label }}</td>
+        <td><a href="{% url 'acompanhar' licenca.pk %}">Acompanhar</a></td>
       </tr>
     {% empty %}<tr><td colspan="6">Nenhum documento encontrado.</td></tr>{% endfor %}
   </tbody>

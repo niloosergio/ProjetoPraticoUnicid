@@ -1,11 +1,15 @@
+from collections import Counter
+
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.mixins import LoginRequiredMixin
-from django.shortcuts import render
+from django.db import transaction
+from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse_lazy
+from django.utils import timezone
 from django.views.generic import CreateView, ListView, UpdateView
 
-from .forms import ClienteForm, LicencaForm
-from .models import Cliente, Licenca
+from .forms import ClienteForm, FiltroLicencas, HistoricoForm, LicencaForm
+from .models import Cliente, Historico, Licenca
 
 
 class Clientes(LoginRequiredMixin, ListView):
@@ -28,14 +32,31 @@ class EditarCliente(LoginRequiredMixin, UpdateView):
     extra_context = {"titulo": "Editar cliente"}
 
 
-class CriarLicenca(LoginRequiredMixin, CreateView):
+class RegistrarAlteracaoLicenca:
+    @transaction.atomic
+    def form_valid(self, form):
+        cadastro = form.instance.pk is None
+        alteracoes = ", ".join(form.fields[name].label for name in form.changed_data)
+        resposta = super().form_valid(form)
+        if cadastro or alteracoes:
+            Historico.objects.create(
+                licenca=self.object,
+                usuario=self.request.user,
+                acao=Historico.Acao.CADASTRO if cadastro else Historico.Acao.ATUALIZACAO,
+                descricao="Documento cadastrado." if cadastro else f"Campos atualizados: {alteracoes}.",
+                situacao=self.object.situacao,
+            )
+        return resposta
+
+
+class CriarLicenca(LoginRequiredMixin, RegistrarAlteracaoLicenca, CreateView):
     form_class = LicencaForm
     template_name = "gestao/form.html"
     success_url = reverse_lazy("dashboard")
     extra_context = {"titulo": "Cadastrar licença ou documento"}
 
 
-class EditarLicenca(LoginRequiredMixin, UpdateView):
+class EditarLicenca(LoginRequiredMixin, RegistrarAlteracaoLicenca, UpdateView):
     model = Licenca
     form_class = LicencaForm
     template_name = "gestao/form.html"
@@ -45,5 +66,44 @@ class EditarLicenca(LoginRequiredMixin, UpdateView):
 
 @login_required
 def dashboard(request):
+    filtro = FiltroLicencas(request.GET)
     licencas = Licenca.objects.select_related("cliente", "responsavel")
-    return render(request, "gestao/dashboard.html", {"licencas": licencas})
+    situacao = ""
+    if filtro.is_valid():
+        dados = filtro.cleaned_data
+        for campo in ("cliente", "responsavel", "tipo"):
+            if dados[campo]:
+                licencas = licencas.filter(**{campo: dados[campo]})
+        if dados["documento"]:
+            licencas = licencas.filter(numero__icontains=dados["documento"])
+        situacao = dados["situacao"]
+
+    hoje = timezone.localdate()
+    linhas = [(licenca, licenca.classificar(hoje)) for licenca in licencas]
+    totais = Counter(status for _, status in linhas)
+    if situacao:
+        linhas = [(licenca, status) for licenca, status in linhas if status == situacao]
+    return render(request, "gestao/dashboard.html", {
+        "filtro": filtro,
+        "linhas": linhas,
+        "totais": [(status.label, totais[status]) for status in Licenca.Situacao],
+    })
+
+
+@login_required
+def acompanhar(request, pk):
+    licenca = get_object_or_404(Licenca.objects.select_related("cliente", "responsavel"), pk=pk)
+    form = HistoricoForm(request.POST if request.method == "POST" else None)
+    if request.method == "POST" and form.is_valid():
+        evento = form.save(commit=False)
+        evento.licenca = licenca
+        evento.usuario = request.user
+        evento.situacao = licenca.situacao
+        evento.save()
+        return redirect("acompanhar", pk=licenca.pk)
+
+    return render(request, "gestao/acompanhar.html", {
+        "licenca": licenca,
+        "eventos": licenca.historico.select_related("usuario"),
+        "form": form,
+    })

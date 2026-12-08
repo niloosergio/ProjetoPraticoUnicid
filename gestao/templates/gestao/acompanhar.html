@@ -1,0 +1,40 @@
+{% extends "gestao/base.html" %}
+{% block title %}{{ licenca }}{% endblock %}
+{% block content %}
+<h1>{{ licenca }}</h1>
+<p>{{ licenca.cliente }} · {{ licenca.situacao.label }}</p>
+<a class="btn btn-futura mb-3" href="{% url 'editar_licenca' licenca.pk %}">Editar documento</a>
+<dl class="row bg-white rounded p-3">
+  <dt class="col-sm-4">Órgão emissor</dt><dd class="col-sm-8">{{ licenca.orgao }}</dd>
+  <dt class="col-sm-4">Responsável</dt><dd class="col-sm-8">{{ licenca.responsavel }}</dd>
+  <dt class="col-sm-4">Emissão</dt><dd class="col-sm-8">{{ licenca.emissao|date:"d/m/Y" }}</dd>
+  <dt class="col-sm-4">Vencimento</dt><dd class="col-sm-8">{{ licenca.vencimento|date:"d/m/Y" }}</dd>
+  <dt class="col-sm-4">Prazo de renovação</dt><dd class="col-sm-8">{{ licenca.prazo_renovacao|date:"d/m/Y"|default:"Não definido" }}</dd>
+  <dt class="col-sm-4">Antecedência do alerta</dt><dd class="col-sm-8">{{ licenca.dias_alerta }} dias</dd>
+  <dt class="col-sm-4">Observações</dt><dd class="col-sm-8">{{ licenca.observacoes|default:"—"|linebreaksbr }}</dd>
+</dl>
+<h2>Histórico</h2>
+<div class="table-responsive">
+<table class="table">
+  <thead><tr><th>Data e usuário</th><th>Ação</th><th>Descrição</th><th>Protocolo</th><th>Situação</th><th>Próximo prazo</th></tr></thead>
+  <tbody>
+    {% for evento in eventos %}
+    <tr>
+      <td>{{ evento.registrado_em|date:"d/m/Y H:i" }}<br>{{ evento.usuario }}</td>
+      <td>{{ evento.get_acao_display }}</td><td>{{ evento.descricao|linebreaksbr }}</td>
+      <td>{{ evento.protocolo|default:"—" }}</td><td>{{ evento.get_situacao_display }}</td>
+      <td>{{ evento.proximo_prazo|date:"d/m/Y"|default:"—" }}</td>
+    </tr>
+    {% empty %}<tr><td colspan="6">Nenhum evento registrado.</td></tr>{% endfor %}
+  </tbody>
+</table>
+</div>
+<section class="form-page bg-white rounded p-4">
+  <h2>Registrar andamento</h2>
+  <form method="post">
+    {% csrf_token %}
+    {{ form.as_p }}
+    <button class="btn btn-futura">Salvar registro</button>
+  </form>
+</section>
+{% endblock %}

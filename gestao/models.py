@@ -113,3 +113,26 @@ class Licenca(models.Model):
 
     def __str__(self):
         return f"{self.get_tipo_display()} {self.numero}"
+
+
+class Historico(models.Model):
+    class Acao(models.TextChoices):
+        CADASTRO = "cadastro", "Cadastro"
+        ATUALIZACAO = "atualizacao", "Atualização"
+        COMUNICACAO = "comunicacao", "Comunicação"
+        ORCAMENTO = "orcamento", "Orçamento"
+        SOLICITACAO = "solicitacao", "Solicitação"
+        PROTOCOLO = "protocolo", "Protocolo"
+        ANDAMENTO = "andamento", "Andamento"
+
+    licenca = models.ForeignKey(Licenca, on_delete=models.PROTECT, related_name="historico")
+    usuario = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
+    registrado_em = models.DateTimeField(auto_now_add=True)
+    acao = models.CharField("ação", max_length=20, choices=Acao.choices)
+    descricao = models.TextField("descrição")
+    protocolo = models.CharField(max_length=80, blank=True)
+    situacao = models.CharField("situação", max_length=12, choices=Licenca.Situacao.choices)
+    proximo_prazo = models.DateField("próximo prazo", blank=True, null=True)
+
+    class Meta:
+        ordering = ["-registrado_em", "-pk"]
