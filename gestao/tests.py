@@ -1,11 +1,13 @@
 from datetime import date, timedelta
 from unittest.mock import patch
 
+from django.conf import settings
 from django.test import SimpleTestCase, TestCase
 from django.urls import reverse
 
 from .forms import ClienteForm, LicencaForm
 from .models import Cliente, Historico, Licenca, Usuario
+from .services import resumir_licencas
 
 
 class SituacaoTests(SimpleTestCase):
@@ -33,6 +35,33 @@ class SituacaoTests(SimpleTestCase):
         self.assertEqual(licenca.classificar(hoje - timedelta(days=1)), Licenca.Situacao.VIGENTE)
         self.assertEqual(licenca.classificar(hoje), Licenca.Situacao.ALERTA)
         self.assertEqual(licenca.classificar(hoje + timedelta(days=1)), Licenca.Situacao.VENCIDA)
+
+    def test_totais_mantidos_quando_painel_filtra_situacao(self):
+        hoje = date(2026, 12, 7)
+        licencas = [
+            Licenca(vencimento=date(2026, 12, 20), dias_alerta=5),
+            Licenca(vencimento=date(2026, 12, 7), dias_alerta=5),
+            Licenca(vencimento=date(2026, 12, 6), dias_alerta=5),
+        ]
+        linhas, totais = resumir_licencas(licencas, hoje, Licenca.Situacao.VENCIDA)
+        self.assertEqual(len(linhas), 1)
+        self.assertEqual(linhas[0][1], Licenca.Situacao.VENCIDA)
+        self.assertEqual(dict(totais), {
+            "Vigente": 1,
+            "Alerta": 1,
+            "Expirada": 0,
+            "Vencida": 1,
+        })
+
+    def test_configuracao_basica_de_protecao_de_sessao(self):
+        self.assertEqual(settings.SESSION_COOKIE_AGE, 1800)
+        self.assertTrue(settings.SESSION_SAVE_EVERY_REQUEST)
+        self.assertTrue(settings.SESSION_COOKIE_HTTPONLY)
+        self.assertTrue(settings.CSRF_COOKIE_HTTPONLY)
+        self.assertEqual(settings.SESSION_COOKIE_SECURE, not settings.DEBUG)
+        self.assertEqual(settings.CSRF_COOKIE_SECURE, not settings.DEBUG)
+        self.assertTrue(settings.SECURE_CONTENT_TYPE_NOSNIFF)
+        self.assertEqual(settings.X_FRAME_OPTIONS, "DENY")
 
 
 class FluxoTests(TestCase):
