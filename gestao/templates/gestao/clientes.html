@@ -1,0 +1,20 @@
+{% extends "gestao/base.html" %}
+{% block title %}Clientes{% endblock %}
+{% block content %}
+<h1>Clientes</h1>
+<a class="btn btn-futura mb-3" href="{% url 'criar_cliente' %}">Novo cliente</a>
+<div class="table-responsive">
+<table class="table">
+  <thead><tr><th>Razão social</th><th>Nome fantasia</th><th>CNPJ</th><th>Situação</th><th>Ações</th></tr></thead>
+  <tbody>
+    {% for cliente in object_list %}
+      <tr>
+        <td>{{ cliente.razao_social }}</td><td>{{ cliente.nome_fantasia }}</td><td>{{ cliente.cnpj }}</td>
+        <td>{{ cliente.ativo|yesno:"Ativo,Inativo" }}</td>
+        <td><a href="{% url 'editar_cliente' cliente.pk %}">Editar</a></td>
+      </tr>
+    {% empty %}<tr><td colspan="5">Nenhum cliente cadastrado.</td></tr>{% endfor %}
+  </tbody>
+</table>
+</div>
+{% endblock %}

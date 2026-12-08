@@ -1,0 +1,13 @@
+{% extends "gestao/base.html" %}
+{% block title %}Entrar{% endblock %}
+{% block content %}
+<section class="form-page mx-auto bg-white rounded p-4">
+  <h1>Entrar</h1>
+  <form method="post">
+    {% csrf_token %}
+    {{ form.as_p }}
+    <input type="hidden" name="next" value="{{ next }}">
+    <button class="btn btn-futura">Entrar</button>
+  </form>
+</section>
+{% endblock %}

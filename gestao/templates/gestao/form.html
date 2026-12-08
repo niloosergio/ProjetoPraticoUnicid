@@ -1,0 +1,12 @@
+{% extends "gestao/base.html" %}
+{% block title %}{{ titulo }}{% endblock %}
+{% block content %}
+<section class="form-page bg-white rounded p-4">
+  <h1>{{ titulo }}</h1>
+  <form method="post">
+    {% csrf_token %}
+    {{ form.as_p }}
+    <button class="btn btn-futura">Salvar</button>
+  </form>
+</section>
+{% endblock %}

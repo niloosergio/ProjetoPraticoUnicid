@@ -1,0 +1,20 @@
+{% extends "gestao/base.html" %}
+{% block title %}Painel{% endblock %}
+{% block content %}
+<h1>Painel de licenças e documentos</h1>
+<a class="btn btn-futura mb-3" href="{% url 'criar_licenca' %}">Novo documento</a>
+<div class="table-responsive">
+<table class="table">
+  <thead><tr><th>Documento</th><th>Cliente</th><th>Responsável</th><th>Vencimento</th><th>Situação</th><th>Ações</th></tr></thead>
+  <tbody>
+    {% for licenca in licencas %}
+      <tr>
+        <td>{{ licenca }}</td><td>{{ licenca.cliente }}</td><td>{{ licenca.responsavel }}</td>
+        <td>{{ licenca.vencimento|date:"d/m/Y" }}</td><td>{{ licenca.situacao.label }}</td>
+        <td><a href="{% url 'editar_licenca' licenca.pk %}">Editar</a></td>
+      </tr>
+    {% empty %}<tr><td colspan="6">Nenhum documento encontrado.</td></tr>{% endfor %}
+  </tbody>
+</table>
+</div>
+{% endblock %}
